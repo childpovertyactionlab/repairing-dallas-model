@@ -1,0 +1,62 @@
+# Configuration for the Repairing Dallas housing-quality model (R rebuild).
+# Values here are read by R/00_setup.R via the `yaml` package.
+
+default:
+  # --- Vintages -------------------------------------------------------------
+  acs_year: 2023            # ACS 5-year end-year (uses the 5yr dataset)
+  acs_dataset: "acs/acs5"
+  current_year: 2026        # used to convert median-year-built -> building age
+
+  # --- Geography ------------------------------------------------------------
+  state_fips: "48"          # Texas
+  # MSA = core Dallas-Fort Worth-Arlington counties. The report cites "four
+  # counties, ~2.7M households" -> Dallas, Tarrant, Collin, Denton. Edit to
+  # match the exact MSA definition you want (the OMB MSA has 11 counties).
+  msa_county_fips: ["113", "439", "085", "121"]   # Dallas, Tarrant, Collin, Denton
+  city_place_fips: "19000"  # City of Dallas (state 48 + place 19000)
+
+  # --- ACS variables (feature 1-4) -----------------------------------------
+  # Percentages for kitchen/plumbing are derived as lacking / universe.
+  acs_vars:
+    median_income:        "B19013_001"   # median household income
+    median_year_built:    "B25035_001"   # median year structure built
+    plumbing_total:       "B25047_001"   # plumbing facilities: universe
+    plumbing_lacking:     "B25047_003"   # lacking complete plumbing
+    kitchen_total:        "B25051_001"   # kitchen facilities: universe
+    kitchen_lacking:      "B25051_003"   # lacking complete kitchen
+    total_housing_units:  "B25001_001"   # total housing units (distribution denom)
+
+  # --- City open-data (score features 5-6) ---------------------------------
+  # Renovation permits are EXCLUDED from the model: the only current bulk public
+  # source stops in 2020, and the feature carried ~0 weight. To re-enable, set
+  # permits_tract_file to a CSV of (GEOID, permit_count) and add permit_density
+  # back to city_features + feature_direction below.
+  permits_tract_file: null
+  # Code-violation density is derived from the local 311 file, which has 100%
+  # lat/lon coverage. We count service requests whose department is Code
+  # Compliance (298k of 1.04M rows) and spatially join them to tracts.
+  local_311_parquet: "_data/clean_311_2024-Q126.parquet"
+  violation_department: "Code Compliance"   # 311 department used as the violation signal
+  # Multi-tenant inspection scores (CPAL workstream). CSV with columns:
+  # address (or GEOID), composite_score. Point to it when available.
+  multitenant_csv: "data/raw/inspections_by_tract.csv"   # from fetch_inspections.R (GEOID + composite_score)
+
+  # --- Feature orientation for scoring -------------------------------------
+  # +1 => higher value means BETTER housing quality; -1 => higher means WORSE.
+  # z-scores are multiplied by these so that a LOW final score = poor quality.
+  feature_direction:
+    median_income:        1
+    building_age:        -1
+    pct_lacking_kitchen: -1
+    pct_lacking_plumbing: -1
+    violation_density:   -1
+    inspection_mean:      1
+    # permit_density: 1   # re-add if permits are re-enabled
+
+  msa_features:  ["median_income","building_age","pct_lacking_kitchen","pct_lacking_plumbing"]
+  city_features: ["median_income","building_age","pct_lacking_kitchen","pct_lacking_plumbing","violation_density","inspection_mean"]
+
+  # --- Distribution ---------------------------------------------------------
+  ahs_repairs_csv: "config/ahs_repairs.csv"      # MSA-wide repair counts by type
+  category_overlap: 0.30                          # cross-category overlap assumption
+  distribution_beta: 0.5   # score sensitivity: allocation weight = units * max(0, 1 - z_score*beta)

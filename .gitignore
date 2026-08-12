@@ -1,0 +1,9 @@
+data/raw/
+data/processed/
+output/figures/
+output/tables/
+.Renviron
+.Rhistory
+.RData
+*.log
+.DS_Store

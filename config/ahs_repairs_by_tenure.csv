@@ -1,0 +1,15 @@
+repair_type,category,owner_count,renter_count
+Facade,External,46711,11566
+Roof,External,48282,19507
+Windows,External,79435,16145
+Floor,Internal,23363,17680
+Interior Walls,Internal,173372,140572
+Pests and Mold,Internal,331000,354723
+Foundation,Internal,116240,32566
+Structural,Internal,33265,3307
+Absence of Air conditioning,MEP,20772,20982
+Absence of Heating,MEP,164158,101441
+Plumbing,MEP,169867,200875
+Electrical,MEP,191535,137268
+Toilet/Bathroom,MEP,21128,39705
+Absence of carbon monoxide detector,MEP,0,0
